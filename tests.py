@@ -21,10 +21,13 @@ class TestBooksCollector:
         assert len(collector.get_books_genre()) == 2  # исправил на collector.get_books_genre()
 
     # чтобы тесты были независимыми в каждом из них создавай отдельный экземпляр класса BooksCollector()
-    def test_add_new_book_with_too_long_name_not_added(self):  #2, тест на слишком длинное название книги
-        collector = BooksCollector()
-        collector.add_new_book('A' * 41)
-        assert len(collector.get_books_genre()) == 0
+    @pytest.mark.parametrize('name, expected_added', [('A' * 39, True),  ('A' * 40, True),  ('A' * 41, False)])
+    def test_add_new_book_name_length_boundaries(self, collector, name, expected_added):
+        collector.add_new_book(name)
+        if expected_added:
+            assert name in collector.get_books_genre()
+        else:
+            assert name not in collector.get_books_genre()
 
     def test_add_new_book_with_same_name_not_added(self):  #3, тест на дупликат
         collector = BooksCollector()
@@ -32,16 +35,15 @@ class TestBooksCollector:
         collector.add_new_book('Гнев дяди Андрея')
         assert len(collector.get_books_genre()) == 1
 
-    @pytest.mark.parametrize("book_name, genre, expected_genre",
-                             [('Существующая', 'Фантастика', 'Фантастика'), ('Неизвестная', 'Комедии', None)])
-    #4, параметризованный тест на существующую / несуществующую книгу
-    def test_set_book_genre_with_parametrize(self, collector, book_name, genre, expected_genre):
-        collector.add_new_book('Существующая')
-        collector.set_book_genre(book_name, genre)
-        if book_name == 'Существующая':
-            assert collector.get_book_genre(book_name) == expected_genre
-        else:
-            assert collector.get_book_genre('Существующая') == ''
+    def test_set_book_genre_existing_book(self, collector):  #4, тест на успешную установку жанра существующей книге
+        collector.add_new_book('Гнев дяди Андрея')
+        collector.set_book_genre('Гнев дяди Андрея', 'Фантастика')
+        assert collector.get_book_genre('Гнев дяди Андрея') == 'Фантастика'
+
+    def test_set_book_genre_unknown_book_no_effect(self, collector):  #5, тест на установку жанра несуществующей книге без эффекта
+        collector.add_new_book('Гнев дяди Андрея')
+        collector.set_book_genre('Добри дядя Андрюша', 'Комедии')
+        assert collector.get_book_genre('Гнев дяди Андрея') == ''
 
     def test_get_books_with_specific_genres(self, collector):  #5, тест на получение списка книг по жанру
         collector.add_new_book('Кн1')
